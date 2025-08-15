@@ -11,21 +11,23 @@ A lightweight Neovim plugin written in Lua to quickly switch between C/C++ sourc
 - 🔍 Searches in specified directories (defaults to current dir)
 - ⚡ Asynchronous file lookup (non-blocking)
 - 🧠 Automatically includes `"."` (current dir) in search path
+- 🔭 Supports **Telescope** and 🍿 **Snacks.nvim** for multi-file selection
 
 ---
 
 ## 📦 Installation
 
-### Lazy.nvim
+### Using [lazy.nvim](https://github.com/folke/lazy.nvim)
 
 ```lua
 {
   "Atlas34/Switcher.nvim",
   config = function()
     require("switcher").setup({
-      search_location = { ".", "include", "src" },
+      search_location = { ".", "../inc", "../src" },
       header_file_extensions = { "h", "hpp" },
       code_file_extensions = { "cpp", "cc", "cxx" },
+      fuzzy_picker = "snacks", -- or "telescope"
     })
 
     vim.keymap.set("n", "<leader>hh", require("switcher").switch, { desc = "Switch header/source" })
@@ -33,16 +35,17 @@ A lightweight Neovim plugin written in Lua to quickly switch between C/C++ sourc
 }
 ```
 
-### Packer
+### Using packer.nvim
 
 ```lua
 use({
   "Atlas34/Switcher.nvim",
   config = function()
     require("switcher").setup({
-      search_location = { ".", "include", "src" },
+      search_location = { ".", "../inc", "../src" },
       header_file_extensions = { "h", "hpp" },
       code_file_extensions = { "cpp", "cc", "cxx" },
+      fuzzy_picker = "snacks",
     })
 
     vim.keymap.set("n", "<leader>hh", require("switcher").switch, { desc = "Switch header/source" })
@@ -54,21 +57,35 @@ use({
 
 ## ⚙️ Configuration
 
-Call `require("switcher").setup()` with the following options:
+Call `require("switcher").setup()` with an optional config table:
 
-| Option                   | Type     | Description                                                                 |
-|--------------------------|----------|-----------------------------------------------------------------------------|
-| `search_location`        | `table`  | Directories to search in. `"."` (current dir) is always included.          |
-| `header_file_extensions` | `table`  | Extensions that count as header files.                                      |
-| `code_file_extensions`   | `table`  | Extensions that count as implementation/source files.                       |
+### 🧩 Options
 
-### Example
+| Name                    | Type                           | Description                                                 |
+|-------------------------|--------------------------------|-------------------------------------------------------------|
+| `search_location`        | `string[]`                     | 🗂️ Relative directories to search in                        |
+| `header_file_extensions` | `string[]`                     | 📄 Extensions considered header files                       |
+| `code_file_extensions`   | `string[]`                     | ⚙️ Extensions considered code files                         |
+| `fuzzy_picker`           | `"telescope"` or `"snacks"`    | 🔍 Picker to use when multiple matches are found           |
+
+### 🧠 Type Definition
+
+```lua
+---@class CppSwitcherConfig
+---@field search_location string[]              -- 🗂️ Relative search paths (e.g. { ".", "../inc" })
+---@field header_file_extensions string[]       -- 📄 Extensions considered as header files (e.g. { "h", "hpp" })
+---@field code_file_extensions string[]         -- ⚙️ Extensions considered as code files (e.g. { "cpp", "cxx" })
+---@field fuzzy_picker "telescope"|"snacks"     -- 🔍 Picker UI when multiple results are found
+```
+
+### Example Setup
 
 ```lua
 require("switcher").setup({
-  search_location = { ".", "include", "src" },
+  search_location = { ".", "../inc", "../src" },
   header_file_extensions = { "h", "hpp" },
   code_file_extensions = { "cpp", "cc", "cxx" },
+  fuzzy_picker = "snacks",
 })
 ```
 
@@ -76,19 +93,32 @@ require("switcher").setup({
 
 ## 🚀 Usage
 
-Set a key mapping like:
+Set a keymap in your Neovim config:
 
 ```lua
 vim.keymap.set("n", "<leader>hh", require("switcher").switch, { desc = "Switch header/source" })
 ```
 
-Then, in any C or C++ file, press:
+Then in any C or C++ file, hit:
 
 ```
 <leader>hh
 ```
 
-It will asynchronously search for the matching file and open it if found.
+It will search asynchronously for the matching file and open it.
+
+If multiple matches are found, it will use your configured picker (`telescope` or `snacks`) to let you choose.
+
+---
+
+## 🧠 How It Works
+
+- Determines if the current file is a header or source file based on its extension
+- Looks in the configured `search_location` for a file with the same basename and a corresponding extension
+- Uses `vim.loop.fs_stat()` for **non-blocking**, **async** file checking
+- Supports fuzzy selection with:
+  - 🔭 [telescope.nvim](https://github.com/nvim-telescope/telescope.nvim)
+  - 🍿 [snacks.nvim](https://github.com/folke/snacks.nvim)
 
 ---
 
@@ -98,41 +128,71 @@ It will asynchronously search for the matching file and open it if found.
 my_project/
 ├── src/
 │   └── engine.cpp
-├── include/
+├── inc/
 │   └── engine.hpp
 ```
 
 With this config:
 
 ```lua
-search_location = { ".", "include", "src" },
+search_location = { ".", "../inc", "../src" },
 ```
 
-Switching from `engine.cpp` will jump to `engine.hpp`, and vice versa.
+Calling `switcher.switch()` in `engine.cpp` jumps to `engine.hpp`, and vice versa.
 
 ---
 
-## 🔍 How It Works
+## 🔍 Example Picker Integration
 
-- Uses the file's extension to determine if it's a **header** or **source** file
-- Searches for files with the same basename and any corresponding extension
-- Uses `vim.loop.fs_stat()` for fast, asynchronous file checks
-- Opens the first matching file found
+If multiple files are found, `Switcher.nvim` invokes the fuzzy finder you choose:
+
+### Telescope (default)
+
+```lua
+fuzzy_picker = "telescope"
+```
+
+Uses the `telescope.pickers.new()` API to present a list.
+
+### Snacks.nvim
+
+```lua
+fuzzy_picker = "snacks"
+```
+
+If [snacks.nvim](https://github.com/folke/snacks.nvim) is installed, it will use that instead.
 
 ---
 
 ## 🧪 Supported File Types
 
-Supports any extensions you configure.
-
-Default extensions:
+By default:
 
 ```lua
 header_file_extensions = { "h", "hpp" },
 code_file_extensions = { "cpp", "cc", "cxx" },
 ```
 
-You can customize this to fit your codebase.
+You can customize these to fit your own codebase.
+
+---
+
+## 🔧 Developer Notes
+
+Switcher uses internally documented functions with type annotations:
+
+```lua
+---@param list string[]
+---@return table<string, boolean>
+local function list_to_set(list)
+```
+
+```lua
+---@param opts CppSwitcherConfig|nil
+M.setup = function(opts)
+```
+
+These allow for fast validation and integration with editors like **Neovim** and **Lua LS**.
 
 ---
 
@@ -144,4 +204,6 @@ MIT
 
 ## 🙋‍♂️ Contributing
 
-PRs and issues are welcome. If your project layout has unique needs, feel free to open a feature request!
+Pull requests and bug reports are very welcome!
+
+If your project has a unique structure or build system, feel free to open a feature request — happy to improve compatibility.
