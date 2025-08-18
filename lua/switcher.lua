@@ -10,10 +10,10 @@ local M = {}
 -- 💾 Default configuration values
 ---@type CppSwitcherConfig
 local config = {
-	search_location = { "." },                          -- 🌐 Search in current directory by default
-	header_file_extensions = { "h", "hpp" },            -- 📁 Recognized header files
+	search_location = { "." }, -- 🌐 Search in current directory by default
+	header_file_extensions = { "h", "hpp" }, -- 📁 Recognized header files
 	code_file_extensions = { "c", "cpp", "cc", "cxx" }, -- 🛠️ Recognized code files
-	fuzzy_picker = "telescope",                         -- 🔭 Default picker
+	fuzzy_picker = "snacks", -- 🔭 Default picker
 }
 
 -- 🔧 Converts a list (array) into a set (table with boolean values for fast lookup)
@@ -47,7 +47,7 @@ M.setup = function(opts)
 	config = vim.tbl_deep_extend("force", config, opts) -- 🧬 Merge user config with defaults
 	config.search_location = ensure_current_dir(config.search_location)
 	config._header_set = list_to_set(config.header_file_extensions) -- ⚡️ Fast lookup for header extensions
-	config._code_set = list_to_set(config.code_file_extensions)     -- ⚡️ Fast lookup for code extensions
+	config._code_set = list_to_set(config.code_file_extensions) -- ⚡️ Fast lookup for code extensions
 end
 
 -- 🎯 Opens a fuzzy picker UI (either Telescope or Snacks)
@@ -95,8 +95,8 @@ end
 -- 🔁 Switch between header and source files based on current file
 M.switch = function()
 	local basename = vim.fn.expand("%:t:r") -- 📛 Get current file name without extension
-	local ext = vim.fn.expand("%:e")        -- 📎 Get current file extension
-	local dir = vim.fn.expand("%:p:h")      -- 📁 Get current file's directory
+	local ext = vim.fn.expand("%:e") -- 📎 Get current file extension
+	local dir = vim.fn.expand("%:p:h") -- 📁 Get current file's directory
 
 	local is_header = config._header_set[ext]
 	local is_code = config._code_set[ext]
@@ -108,7 +108,7 @@ M.switch = function()
 
 	local targets = is_header and config.code_file_extensions or config.header_file_extensions
 	local matches_set = {} -- ✅ Set to avoid duplicates
-	local matches = {}     -- 📋 Ordered list of potential matching files
+	local matches = {} -- 📋 Ordered list of potential matching files
 
 	for _, sd in ipairs(config.search_location) do
 		local base = dir .. "/" .. sd .. "/" .. basename
